@@ -63,6 +63,7 @@
     font-weight: 800; font-size: 18px;
     color: var(--text);
     letter-spacing: -0.5px;
+    z-index: 101;
   }
   .nav-logo span { color: var(--accent); }
 
@@ -86,6 +87,78 @@
     transition: opacity 0.2s !important;
   }
   .nav-cta:hover { opacity: 0.85; color: #fff !important; }
+
+  /* ── HAMBURGER BUTTON ── */
+  .hamburger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px; height: 40px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    z-index: 101;
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .hamburger:hover { background: rgba(79,142,247,0.1); }
+  .hamburger span {
+    display: block;
+    width: 22px; height: 2px;
+    background: var(--text);
+    border-radius: 2px;
+    transition: transform 0.3s ease, opacity 0.3s ease, width 0.3s ease;
+    transform-origin: center;
+  }
+
+  /* Hamburger open state → X */
+  .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity: 0; width: 0; }
+  .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* ── MOBILE MENU OVERLAY ── */
+  .mobile-menu {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: rgba(10,14,26,0.97);
+    backdrop-filter: blur(20px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .mobile-menu.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .mobile-menu a {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text2);
+    text-decoration: none;
+    padding: 12px 32px;
+    border-radius: 10px;
+    transition: color 0.2s, background 0.2s;
+    letter-spacing: -0.5px;
+  }
+  .mobile-menu a:hover { color: var(--accent); background: rgba(79,142,247,0.08); }
+  .mobile-menu .mobile-cta {
+    margin-top: 16px;
+    padding: 14px 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff !important;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  .mobile-menu .mobile-cta:hover { opacity: 0.85; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 
   /* ── HERO ── */
   #hero {
@@ -525,8 +598,17 @@
   @media (max-width: 768px) {
     .about-grid { grid-template-columns: 1fr; }
     .hero-stats { gap: 24px; }
+
+    /* Hide desktop nav links, show hamburger */
     nav .nav-links { display: none; }
+    .hamburger { display: flex; }
+
+    /* Mobile menu shown as flex when .open */
+    .mobile-menu { display: flex; }
+
     .edu-card { flex-direction: column; gap: 16px; }
+
+    .projects-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -542,7 +624,22 @@
     <li><a href="#projects">Projects</a></li>
     <li><a href="#contact" class="nav-cta">Contact</a></li>
   </ul>
+  <!-- Hamburger button (mobile only) -->
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
 </nav>
+
+<!-- MOBILE MENU OVERLAY -->
+<div class="mobile-menu" id="mobileMenu" role="dialog" aria-label="Navigation menu">
+  <a href="#about" class="mobile-link">About</a>
+  <a href="#skills" class="mobile-link">Skills</a>
+  <a href="#experience" class="mobile-link">Experience</a>
+  <a href="#projects" class="mobile-link">Projects</a>
+  <a href="#contact" class="mobile-link mobile-cta">Contact</a>
+</div>
 
 <!-- HERO -->
 <section id="hero">
@@ -902,7 +999,33 @@
 </footer>
 
 <script>
-  // Scroll reveal
+  // ── Hamburger menu ──
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobileMenu');
+
+  function toggleMenu(open) {
+    hamburger.classList.toggle('open', open);
+    mobileMenu.classList.toggle('open', open);
+    hamburger.setAttribute('aria-expanded', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  hamburger.addEventListener('click', () => {
+    const isOpen = mobileMenu.classList.contains('open');
+    toggleMenu(!isOpen);
+  });
+
+  // Close menu when a link is tapped
+  document.querySelectorAll('.mobile-link').forEach(link => {
+    link.addEventListener('click', () => toggleMenu(false));
+  });
+
+  // Close menu on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') toggleMenu(false);
+  });
+
+  // ── Scroll reveal ──
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry, i) => {
       if (entry.isIntersecting) {
@@ -913,7 +1036,7 @@
 
   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-  // Active nav link highlight
+  // ── Active nav link highlight ──
   const sections = document.querySelectorAll('section[id]');
   const navLinks = document.querySelectorAll('.nav-links a');
   window.addEventListener('scroll', () => {
